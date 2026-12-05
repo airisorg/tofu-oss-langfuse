@@ -1,0 +1,110 @@
+# Langfuse's Helm values (chart 2.3.2, app 4.94.0), in Nuon's template words. Every secret is a Kubernetes Secret Nuon
+# copied from the customer's Secrets Manager (secrets.toml kubernetes_sync_targets, key "value"); no value is here.
+langfuse:
+  image:
+    tag: "4.94.0"
+  salt:
+    secretKeyRef:
+      name: langfuse-salt
+      key: value
+  nextauth:
+    url: "https://{{.nuon.components.certificate.outputs.domain_name}}"
+    secret:
+      secretKeyRef:
+        name: langfuse-nextauth-secret
+        key: value
+  serviceAccount:
+    name: langfuse
+    annotations:
+      # The bucket role (component storage), through the cluster's OIDC provider.
+      eks.amazonaws.com/role-arn: "{{.nuon.components.storage.outputs.role_arn}}"
+  # The first admin, made at the first start; open sign-up stays off, so no stranger can claim the instance.
+  additionalEnv:
+    - name: AUTH_DISABLE_SIGNUP
+      value: "true"
+    - name: LANGFUSE_INIT_ORG_ID
+      value: "default"
+    - name: LANGFUSE_INIT_ORG_NAME
+      value: "Default"
+    - name: LANGFUSE_INIT_USER_NAME
+      value: "Admin"
+    - name: LANGFUSE_INIT_USER_EMAIL
+      value: "{{.nuon.install.inputs.admin_email}}"
+    - name: LANGFUSE_INIT_USER_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: langfuse-admin-password
+          key: value
+  ingress:
+    enabled: true
+    className: alb
+    annotations:
+      alb.ingress.kubernetes.io/scheme: internet-facing
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
+      alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      alb.ingress.kubernetes.io/certificate-arn: "{{.nuon.components.certificate.outputs.arn}}"
+      alb.ingress.kubernetes.io/inbound-cidrs: "{{.nuon.install.inputs.allowed_cidrs}}"
+      alb.ingress.kubernetes.io/healthcheck-path: /api/public/health
+      alb.ingress.kubernetes.io/load-balancer-name: "langfuse-{{.nuon.install.id}}"
+    hosts:
+      - host: "{{.nuon.components.certificate.outputs.domain_name}}"
+        paths:
+          - path: /
+            pathType: Prefix
+  web:
+    replicas: 1
+  worker:
+    replicas: 1
+
+postgresql:
+  deploy: false
+  host: "{{.nuon.components.database.outputs.address}}"
+  port: 5432
+  # Plain inside the VPC, open only to the cluster (deploy/nuon/terraform/database: rds.force_ssl is off).
+  args: "sslmode=disable"
+  auth:
+    username: langfuse
+    database: langfuse
+    existingSecret: langfuse-db-password
+    secretKeys:
+      userPasswordKey: value
+
+redis:
+  deploy: false
+  host: "{{.nuon.components.cache.outputs.address}}"
+  port: 6379
+  tls:
+    enabled: true
+  auth:
+    existingSecret: langfuse-redis-auth-token
+    existingSecretPasswordKey: value
+
+clickhouse:
+  deploy: true
+  auth:
+    existingSecret: langfuse-clickhouse-password
+    existingSecretKey: value
+  cluster:
+    replicas: 1
+    storage:
+      size: 20Gi
+      className: ebs-auto
+  keeper:
+    replicas: 1
+    storage:
+      size: 5Gi
+      className: ebs-auto
+
+s3:
+  deploy: false
+  bucket: "{{.nuon.components.storage.outputs.bucket_name}}"
+  region: "{{.nuon.install_stack.outputs.region}}"
+  forcePathStyle: false
+  eventUpload:
+    prefix: "events/"
+  batchExport:
+    prefix: "exports/"
+  mediaUpload:
+    prefix: "media/"

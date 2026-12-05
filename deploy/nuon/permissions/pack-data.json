@@ -1,0 +1,73 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TheInstallCache",
+      "Effect": "Allow",
+      "Action": "elasticache:*",
+      "Resource": [
+        "arn:aws:elasticache:*:*:replicationgroup:langfuse-{{.nuon.install.id}}",
+        "arn:aws:elasticache:*:*:cluster:langfuse-{{.nuon.install.id}}-*",
+        "arn:aws:elasticache:*:*:subnetgroup:langfuse-{{.nuon.install.id}}",
+        "arn:aws:elasticache:*:*:parametergroup:default.*",
+        "arn:aws:elasticache:*:*:user:default",
+        "arn:aws:elasticache:*:*:usergroup:*"
+      ]
+    },
+    {
+      "Sid": "TheInstallBucket",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::langfuse-{{.nuon.install.id}}-data",
+        "arn:aws:s3:::langfuse-{{.nuon.install.id}}-data/*"
+      ]
+    },
+    {
+      "Sid": "ReadAppBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListEntitiesForPolicy",
+        "iam:ListPolicyTags",
+        "iam:ListPolicyVersions"
+      ],
+      "Resource": "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-app-boundary"
+    },
+    {
+      "Sid": "AppRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-data"
+    },
+    {
+      "Sid": "AppRoleOnlyWithItsBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRolePolicy",
+        "iam:PutRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-data",
+      "Condition": {
+        "ArnLike": {
+          "iam:PermissionsBoundary": "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-app-boundary"
+        }
+      }
+    }
+  ]
+}

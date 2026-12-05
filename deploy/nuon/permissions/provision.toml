@@ -1,0 +1,29 @@
+type                 = "provision"
+name                 = "{{.nuon.install.id}}-provision"
+display_name         = "Provision role"
+description          = "Builds Langfuse and the install's base parts: the EKS Auto Mode cluster and its keys, DNS zones and image registry, the database, cache and bucket, and the certificate. It may change only parts named or tagged for this install, and it alone may create the app's permissions boundary, once."
+permissions_boundary = "./boundary.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-pack-base"
+contents = "./pack-base.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-pack-edge"
+contents = "./pack-edge.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-pack-eks"
+contents = "./pack-eks.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-pack-rds"
+contents = "./pack-rds.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-pack-data"
+contents = "./pack-data.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-provision-create-app-boundary"
+contents = "./create-app-boundary.json"

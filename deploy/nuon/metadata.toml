@@ -1,0 +1,24 @@
+# metadata
+version = "v1"
+
+display_name = "Langfuse"
+description  = "Open-source LLM tracing, evaluation and prompt management, run in your own AWS account: Langfuse's official images and Helm chart on EKS Auto Mode, with RDS PostgreSQL, ClickHouse, an ElastiCache Valkey cache and a private S3 bucket."
+readme       = """
+# Langfuse
+
+[Langfuse](https://langfuse.com) is an open-source LLM engineering platform (MIT outside its `ee/` folders). This
+install follows Langfuse's own AWS design and runs its official images and Helm chart, unchanged, in your own AWS
+account:
+
+- an EKS Auto Mode cluster in private subnets, running Langfuse's web and worker services;
+- ClickHouse and ClickHouse Keeper in the cluster, run by the official ClickHouse operator, on encrypted EBS volumes;
+- an RDS PostgreSQL 16 database and an ElastiCache Valkey cache (TLS and an AUTH token), reachable only from the
+  cluster;
+- a private S3 bucket for events, media and exports, which Langfuse reaches with its own role (no access keys);
+- its own address, `https://langfuse.<install>.nuon.run`, with an ACM certificate on an Application Load Balancer.
+
+Every secret is generated in your account at install and kept in your AWS Secrets Manager.
+
+Sign in with the admin email you gave and the password in Secrets Manager under `<install id>/admin_password`.
+Open sign-up is off.
+"""

@@ -1,0 +1,186 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TheServicesLangfuseUses",
+      "Effect": "Allow",
+      "Action": [
+        "acm:*",
+        "cloudtrail:LookupEvents",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateTags",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteTags",
+        "ec2:Describe*",
+        "ec2:ModifySecurityGroupRules",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+        "ecr:*",
+        "eks:*",
+        "elasticache:*",
+        "elasticloadbalancing:Describe*",
+        "iam:ListOpenIDConnectProviders",
+        "kms:*",
+        "logs:*",
+        "rds:*",
+        "route53:*",
+        "secretsmanager:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyTheInstallBucket",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::langfuse-{{.nuon.install.id}}-data",
+        "arn:aws:s3:::langfuse-{{.nuon.install.id}}-data/*"
+      ]
+    },
+    {
+      "Sid": "ListBuckets",
+      "Effect": "Allow",
+      "Action": "s3:ListAllMyBuckets",
+      "Resource": "*"
+    },
+    {
+      "Sid": "TheSandboxAndAppRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*",
+        "arn:aws:iam::*:role/alb-controller-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/cert-manager-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/external-dns-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-data"
+      ]
+    },
+    {
+      "Sid": "AttachOnlyEksAndRegistryPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*",
+        "arn:aws:iam::*:role/alb-controller-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/cert-manager-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/external-dns-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-provision",
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-maintenance",
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-deprovision"
+      ],
+      "Condition": {
+        "ArnLike": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKS*",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistry*",
+            "arn:aws:iam::*:policy/AmazonEKS_*",
+            "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-cluster-*",
+            "arn:aws:iam::*:policy/ecr-access-{{.nuon.install.id}}"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ThePoliciesItMayManage",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListEntitiesForPolicy",
+        "iam:ListPolicyTags",
+        "iam:ListPolicyVersions",
+        "iam:TagPolicy",
+        "iam:UntagPolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:policy/AmazonEKS_*",
+        "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-app-boundary",
+        "arn:aws:iam::*:policy/ecr-access-{{.nuon.install.id}}"
+      ]
+    },
+    {
+      "Sid": "TheClusterOidcProvider",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateOpenIDConnectProvider",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:GetOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UntagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint"
+      ],
+      "Resource": "arn:aws:iam::*:oidc-provider/oidc.eks.*.amazonaws.com/id/*"
+    },
+    {
+      "Sid": "PassRolesToEksOnly",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "eks.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadNuonRoleAttachments",
+      "Effect": "Allow",
+      "Action": "iam:ListAttachedRolePolicies",
+      "Resource": [
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-provision",
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-maintenance",
+        "arn:aws:iam::*:role/{{.nuon.install.id}}-deprovision"
+      ]
+    },
+    {
+      "Sid": "ServiceLinkedRolesOnFirstUse",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": [
+            "ecs.amazonaws.com",
+            "eks.amazonaws.com",
+            "elasticache.amazonaws.com",
+            "elasticloadbalancing.amazonaws.com",
+            "rds.amazonaws.com"
+          ]
+        }
+      }
+    }
+  ]
+}

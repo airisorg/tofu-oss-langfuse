@@ -1,0 +1,25 @@
+type                 = "maintenance"
+name                 = "{{.nuon.install.id}}-maintenance"
+display_name         = "Maintenance role"
+description          = "Ships the vendor's updates to Langfuse. It may change only parts named or tagged for this install. It cannot change the app's permissions boundary, so an update cannot widen what Langfuse's own role may do."
+permissions_boundary = "./boundary.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-maintenance-pack-base"
+contents = "./pack-base.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-maintenance-pack-edge"
+contents = "./pack-edge.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-maintenance-pack-eks"
+contents = "./pack-eks.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-maintenance-pack-rds"
+contents = "./pack-rds.json"
+
+[[policies]]
+name     = "{{.nuon.install.id}}-langfuse-maintenance-pack-data"
+contents = "./pack-data.json"

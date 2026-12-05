@@ -1,0 +1,181 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TheInstallCluster",
+      "Effect": "Allow",
+      "Action": "eks:*",
+      "Resource": [
+        "arn:aws:eks:*:*:cluster/langfuse-{{.nuon.install.id}}",
+        "arn:aws:eks:*:*:access-entry/langfuse-{{.nuon.install.id}}/*",
+        "arn:aws:eks:*:*:addon/langfuse-{{.nuon.install.id}}/*",
+        "arn:aws:eks:*:*:podidentityassociation/langfuse-{{.nuon.install.id}}/*",
+        "arn:aws:eks:*:*:identityproviderconfig/langfuse-{{.nuon.install.id}}/*",
+        "arn:aws:eks::aws:cluster-access-policy/*"
+      ]
+    },
+    {
+      "Sid": "CreateKeysCarryingTheInstallTag",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateKey",
+        "kms:TagResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/install.nuon.co/id": "{{.nuon.install.id}}"
+        }
+      }
+    },
+    {
+      "Sid": "OnlyTheInstallKeys",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:EnableKeyRotation",
+        "kms:Encrypt",
+        "kms:GenerateDataKey*",
+        "kms:GetKeyPolicy",
+        "kms:GetKeyRotationStatus",
+        "kms:ListResourceTags",
+        "kms:PutKeyPolicy",
+        "kms:RetireGrant",
+        "kms:ScheduleKeyDeletion",
+        "kms:TagResource",
+        "kms:UntagResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/install.nuon.co/id": "{{.nuon.install.id}}"
+        }
+      }
+    },
+    {
+      "Sid": "TheClusterKeyAlias",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateAlias",
+        "kms:DeleteAlias",
+        "kms:UpdateAlias"
+      ],
+      "Resource": [
+        "arn:aws:kms:*:*:alias/eks/langfuse-{{.nuon.install.id}}",
+        "arn:aws:kms:*:*:key/*"
+      ]
+    },
+    {
+      "Sid": "TheClusterLogGroup",
+      "Effect": "Allow",
+      "Action": "logs:*",
+      "Resource": [
+        "arn:aws:logs:*:*:log-group:/aws/eks/langfuse-{{.nuon.install.id}}/cluster",
+        "arn:aws:logs:*:*:log-group:/aws/eks/langfuse-{{.nuon.install.id}}/cluster:*"
+      ]
+    },
+    {
+      "Sid": "TheClusterOidcProvider",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateOpenIDConnectProvider",
+        "iam:DeleteOpenIDConnectProvider",
+        "iam:GetOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UntagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint"
+      ],
+      "Resource": "arn:aws:iam::*:oidc-provider/oidc.eks.*.amazonaws.com/id/*"
+    },
+    {
+      "Sid": "TheSandboxRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*",
+        "arn:aws:iam::*:role/alb-controller-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/cert-manager-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/external-dns-{{.nuon.install.id}}"
+      ]
+    },
+    {
+      "Sid": "OnlyEksPoliciesOnTheSandboxRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*",
+        "arn:aws:iam::*:role/alb-controller-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/cert-manager-{{.nuon.install.id}}",
+        "arn:aws:iam::*:role/external-dns-{{.nuon.install.id}}"
+      ],
+      "Condition": {
+        "ArnLike": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKS*",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistry*",
+            "arn:aws:iam::*:policy/AmazonEKS_*",
+            "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-cluster-*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TheSandboxPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListEntitiesForPolicy",
+        "iam:ListPolicyTags",
+        "iam:ListPolicyVersions",
+        "iam:TagPolicy",
+        "iam:UntagPolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:policy/AmazonEKS_*",
+        "arn:aws:iam::*:policy/langfuse-{{.nuon.install.id}}-cluster-*"
+      ]
+    },
+    {
+      "Sid": "PassTheClusterAndNodeRolesToEksOnly",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-cluster-*",
+        "arn:aws:iam::*:role/langfuse-{{.nuon.install.id}}-eks-auto-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "eks.amazonaws.com"
+        }
+      }
+    }
+  ]
+}

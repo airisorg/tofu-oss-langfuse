@@ -1,0 +1,19 @@
+# sandbox: Nuon's EKS Auto Mode sandbox. Nuon DNS on: the sandbox makes a public zone <install>.nuon.run, which Nuon
+# delegates from nuon.run, and installs cert-manager, external-dns and the AWS Load Balancer Controller, so an Ingress
+# gets its load balancer and its DNS record by itself.
+terraform_version = "1.11.4"
+
+[public_repo]
+directory = "."
+repo      = "nuonco/aws-eks-auto-sandbox"
+branch    = "main"
+
+[vars]
+cluster_name         = "langfuse-{{.nuon.install.id}}"
+enable_irsa          = "true"
+enable_nuon_dns      = "true"
+public_root_domain   = "{{.nuon.install.id}}.nuon.run"
+internal_root_domain = "internal.{{.nuon.install.id}}.nuon.run"
+
+[[var_file]]
+contents = "./sandbox.tfvars"

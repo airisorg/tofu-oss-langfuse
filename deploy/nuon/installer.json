@@ -1,0 +1,11 @@
+{
+  "name": "Langfuse",
+  "description": "Open-source LLM tracing, evaluation and prompt management that runs in your own AWS account. Your traces never leave it.",
+  "slug": "langfuse",
+  "homepage_url": "https://langfuse.com",
+  "documentation_url": "https://github.com/airisorg/tofu-oss-langfuse/blob/main/TOFU.md",
+  "github_url": "https://github.com/airisorg/tofu-oss-langfuse",
+  "post_install_markdown": "## Langfuse is running\n\nOpen Langfuse and sign in with the admin email you gave. The password was generated in your AWS account: open AWS Secrets Manager and read the secret `<install id>/admin_password`.\n\nOpen sign-up is off. Invite your team from the organization's settings.",
+  "copyright_markdown": "Langfuse is © ClickHouse, Inc. This install runs Langfuse's MIT-licensed open-source edition; no enterprise features are included.",
+  "footer_markdown": "[Source](https://github.com/airisorg/tofu-oss-langfuse) | [License](https://github.com/airisorg/tofu-oss-langfuse/blob/main/LICENSE) | [Langfuse docs](https://langfuse.com/self-hosting)"
+}

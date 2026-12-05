@@ -1,0 +1,14 @@
+# The official ClickHouse operator, which runs the ClickHouseCluster and KeeperCluster that Langfuse's chart declares.
+# 0.0.5 is the version Langfuse's own AWS module installs beside chart 2.3; its webhooks use the sandbox's cert-manager.
+name           = "clickhouse_operator"
+type           = "helm_chart"
+chart_name     = "clickhouse-operator"
+namespace      = "clickhouse-operator-system"
+storage_driver = "configmap"
+deploy_timeout = "15m"
+max_auto_retries = 2
+
+[helm_repo]
+repo_url = "oci://ghcr.io/clickhouse"
+chart    = "clickhouse-operator-helm"
+version  = "0.0.5"
