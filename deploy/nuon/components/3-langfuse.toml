@@ -7,7 +7,7 @@ namespace      = "langfuse"
 storage_driver = "configmap"
 deploy_timeout = "30m"
 max_auto_retries = 2
-dependencies   = ["clickhouse_operator", "database", "cache", "storage", "certificate"]
+dependencies   = ["clickhouse_operator", "database", "cache", "storage", "certificate", "encryption_key"]
 
 [helm_repo]
 repo_url = "https://langfuse.github.io/langfuse-k8s"

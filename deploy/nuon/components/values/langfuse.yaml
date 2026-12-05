@@ -1,11 +1,17 @@
-# Langfuse's Helm values (chart 2.3.2, app 4.94.0), in Nuon's template words. Every secret is a Kubernetes Secret Nuon
-# copied from the customer's Secrets Manager (secrets.toml kubernetes_sync_targets, key "value"); no value is here.
+# Langfuse's Helm values (chart 2.3.2, app 4.94.0), in Nuon's template words. Every secret is a Kubernetes Secret: Nuon
+# copies six from the customer's Secrets Manager (secrets.toml kubernetes_sync_targets, key "value"), and the
+# encryption_key component writes the seventh the same way. No value is here.
 langfuse:
   image:
     tag: "4.94.0"
   salt:
     secretKeyRef:
       name: langfuse-salt
+      key: value
+  # Made by the encryption_key component (64 hex characters; Nuon's generator cannot shape it).
+  encryptionKey:
+    secretKeyRef:
+      name: langfuse-encryption-key
       key: value
   nextauth:
     url: "https://{{.nuon.components.certificate.outputs.domain_name}}"

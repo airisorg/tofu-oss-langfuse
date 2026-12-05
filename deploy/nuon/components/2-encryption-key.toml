@@ -1,0 +1,17 @@
+# Langfuse's ENCRYPTION_KEY (64 hex characters), which Nuon's generator cannot shape: made here and written to the
+# Kubernetes Secret the chart reads, beside the secrets Nuon copies in.
+name              = "encryption_key"
+type              = "terraform_module"
+terraform_version = "1.11.4"
+deploy_timeout    = "15m"
+max_auto_retries  = 2
+
+[public_repo]
+repo      = "airisorg/tofu-oss-langfuse"
+directory = "deploy/nuon/terraform/encryption-key"
+branch    = "main"
+
+[vars]
+install_id   = "{{.nuon.install.id}}"
+region       = "{{.nuon.install_stack.outputs.region}}"
+cluster_name = "{{.nuon.install.sandbox.outputs.cluster.name}}"

@@ -41,22 +41,24 @@ load balancer about $0.03, RDS and ElastiCache about $0.02 each, plus EBS, S3 an
 deploy/nuon/
   metadata.toml  inputs.toml  secrets.toml  sandbox.toml  sandbox.tfvars  runner.toml  stack.toml  branch.toml
   installer.json  installer.theme.json  installer.tofu.json
-  components/   1-certificate  1-database  1-cache  2-storage  2-clickhouse-operator  3-langfuse
+  components/   1-certificate  1-database  1-cache  2-storage  2-encryption-key  2-clickhouse-operator  3-langfuse
                 values/langfuse.yaml
   permissions/  provision.toml  maintenance.toml  deprovision.toml  boundary.json
                 pack-base.json  pack-edge.json  pack-eks.json  pack-rds.json  pack-data.json
                 create-app-boundary.json  delete-app-boundary.json
-  terraform/    certificate/  database/  cache/  storage/
+  terraform/    certificate/  database/  cache/  storage/  encryption-key/
 ```
 
-- **Components** run in this order: the certificate, database, cache and ClickHouse operator (no order among them),
-  then the bucket and its role once the certificate exists, then Langfuse's chart once everything else exists. Each
+- **Components** run in this order: the certificate, database, cache, encryption key and ClickHouse operator (no
+  order among them), then the bucket and its role once the certificate exists, then Langfuse's chart once everything
+  else exists. Each
   component is one plan the customer approves.
 - **Inputs:** `admin_email` (required), `allowed_cidrs` (default `0.0.0.0/0`) and `db_instance_class`.
 - **Address:** the load balancer comes from Kubernetes, so no Terraform resource knows it. The `certificate` module,
   which owns the name, outputs `app_url`, and `installer.tofu.json` names that.
 - **Shared with the Umami and Baserow copies:** the certificate, database and cache modules and the permission packs,
-  renamed. New here: the EKS sandbox, `pack-eks`, the IRSA bucket role, the two Helm charts and the secret sync.
+  renamed. New here: the EKS sandbox, `pack-eks`, the IRSA bucket role, the encryption key, the two Helm charts and the secret
+  sync.
 
 ## Secrets and the first admin
 
@@ -65,6 +67,24 @@ value. Nuon's "sync secrets" step, which runs right after the sandbox, copies ea
 as its own Kubernetes Secret (`kubernetes_sync_targets`, key `value`), and `values/langfuse.yaml` names those
 Secrets. The database and cache modules read `db_password` and `redis_auth_token` as *ephemeral* values and pass them
 to AWS write-only, so no value is in Terraform's state.
+
+### A secret Nuon's generator cannot shape: `ENCRYPTION_KEY`
+
+Langfuse's `ENCRYPTION_KEY` must be exactly 64 hexadecimal characters (256 bits). Nuon's setup stack generates every
+`auto_generate` secret the same way, 63 letters and digits (CloudFormation's `GenerateSecretString` with no
+punctuation), and `secrets.toml` has no setting for a length or an alphabet. So the `encryption_key` component makes
+this one key itself, with Terraform's `random_bytes` (32 bytes, whose hex the provider marks sensitive), and writes it
+to the Kubernetes Secret `langfuse-encryption-key` (key `value`) in the `langfuse` namespace, the same shape as the
+Secrets Nuon copies in. The chart reads it from there. The key never changes once made, since a new one would make what
+Langfuse already encrypted unreadable. The trade-off: unlike the setup stack's secrets, it lives in that component's
+Terraform state (sensitive, never an output) and not in the customer's Secrets Manager.
+
+**This is a pattern other vendors will need** for any secret with a fixed shape: hexadecimal keys (Langfuse's, Umami's
+`TWO_FACTOR_ENCRYPTION_KEY`), base64 keys of an exact byte length, key pairs, or values derived from another secret
+(Supabase's JWTs signed with its `JWT_SECRET`). Generate them in a Terraform component of your own, write them where
+the app reads them, mark them sensitive, and keep them stable across deploys.
+
+### The first admin
 
 Langfuse lets anyone sign up by default. Here `AUTH_DISABLE_SIGNUP` is on, and Langfuse's own headless set-up
 (`LANGFUSE_INIT_*`) makes the first admin at the first start, for `admin_email` with the generated `admin_password`.
@@ -78,9 +98,34 @@ created carrying the install's tag and then managed only while they carry it. Ro
 the sandbox's roles may only get AWS's EKS and ECR managed policies or the policies the sandbox makes. The app's own
 bucket role must carry the app boundary, and only the provision role may create that boundary.
 
-**One limit we cannot close from here:** the EKS sandbox makes its controller roles (load balancer, external-dns,
-cert-manager) without a permissions boundary, and their policies have generic names (`AmazonEKS_…`). So whoever
-controls those roles' policies can widen them. Closing it needs the sandbox to pass a boundary to its IRSA roles.
+### A known limit of Nuon's EKS sandbox: controller roles without a boundary
+
+`nuonco/aws-eks-auto-sandbox` (with Nuon DNS on) makes three IAM roles for its in-cluster controllers through
+`terraform-aws-modules/iam`'s `iam-role-for-service-accounts-eks` module, **without a permissions boundary**:
+
+| Role | Its policy (name made by the module) | Who can take the role |
+|---|---|---|
+| `alb-controller-<install id>` | `AmazonEKS_AWS_Load_Balancer_Controller-<suffix>` | pods running as `alb-ingress-controller/alb-ingress-controller` |
+| `external-dns-<install id>` | `AmazonEKS_External_DNS_Policy-<suffix>` | pods running as external-dns's service account |
+| `cert-manager-<install id>` | `AmazonEKS_Cert_Manager_Policy-<suffix>` | pods running as cert-manager's service account |
+
+To build and update those roles, the install's provision and maintenance roles must be allowed to create and change
+policies named `AmazonEKS_*` and attach them to the three roles (`pack-eks`). The escalation path:
+
+1. A plan run by the maintenance role (an update the vendor ships) rewrites one of those `AmazonEKS_*` policies, or
+   attaches another `AmazonEKS_*` policy, to grant more than the controller needs. Neither the role nor the policy has
+   a boundary to stop it.
+2. The same update runs a pod under that controller's service account. The vendor's releases already deploy to the
+   cluster with cluster-admin.
+3. That pod takes the role through the cluster's OIDC provider and acts with whatever the rewritten policy grants,
+   outside the install's own resources. Nothing caps it: IAM does not limit what a policy document may say, only who
+   may write it, and the role has no boundary.
+
+The policy names also carry no install id, so in an account with two installs, either install's roles may change the
+other's `AmazonEKS_*` policies. Our packs cannot close this without breaking the sandbox. The fix belongs in Nuon's
+sandbox: pass `role_permissions_boundary_arn` to the three IRSA modules (the module supports it), and name their
+policies per install (its `policy_name_prefix`), so the packs can require the boundary as they do for the app's own
+bucket role.
 
 ## Known limits
 
@@ -92,8 +137,6 @@ controls those roles' policies can widen them. Closing it needs the sandbox to p
 - **Images come from Langfuse's registry** (`docker.langfuse.com`, through the NAT gateway), not copied into the
   install's ECR as the Umami and Baserow copies do.
 - **One ClickHouse replica and one Keeper**, sized for a trial. Use 3 Keepers and 2 or more replicas for production.
-- **No `ENCRYPTION_KEY`.** Langfuse wants 64 hexadecimal characters, and Nuon's generator makes 63 letters and digits,
-  so it is left unset. Features that store LLM provider keys need it.
 - **Removing the install deletes the database, the cache, ClickHouse's volumes and the bucket** with what they hold.
 
 ## Releasing
