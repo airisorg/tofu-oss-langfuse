@@ -15,6 +15,17 @@
       ]
     },
     {
+      "Sid": "CreateClustersCarryingTheInstallTag",
+      "Effect": "Allow",
+      "Action": "eks:CreateCluster",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/install.nuon.co/id": "{{.nuon.install.id}}"
+        }
+      }
+    },
+    {
       "Sid": "CreateKeysCarryingTheInstallTag",
       "Effect": "Allow",
       "Action": [
