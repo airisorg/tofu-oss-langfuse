@@ -25,7 +25,7 @@ resource "aws_security_group" "cache" {
   vpc_id      = var.vpc_id
 
   ingress {
-    description     = "Valkey from Langfuse's pods (the cluster's security group)"
+    description     = "Valkey from the Langfuse pods (the cluster security group)"
     from_port       = 6379
     to_port         = 6379
     protocol        = "tcp"
@@ -44,7 +44,7 @@ ephemeral "aws_secretsmanager_secret_version" "auth_token" {
 
 resource "aws_elasticache_replication_group" "app" {
   replication_group_id = local.name
-  description          = "Langfuse's cache and task queue"
+  description          = "Langfuse cache and task queue"
   engine               = "valkey"
   engine_version       = "8.0"
   parameter_group_name = "default.valkey8"
